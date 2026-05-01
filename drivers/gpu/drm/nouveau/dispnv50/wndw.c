@@ -122,7 +122,7 @@ nv50_wndw_wait_armed(struct nv50_wndw *wndw, struct nv50_wndw_atom *asyw)
 {
 	struct nv50_disp *disp = nv50_disp(wndw->plane.dev);
 	if (asyw->set.ntfy) {
-		return wndw->func->ntfy_wait_begun(disp->sync,
+		return wndw->func->ntfy_wait_begun(wndw, disp->sync,
 						   asyw->ntfy.offset,
 						   wndw->wndw.base.device);
 	}
@@ -189,9 +189,10 @@ nv50_wndw_ntfy_enable(struct nv50_wndw *wndw, struct nv50_wndw_atom *asyw)
 
 	asyw->ntfy.handle = wndw->wndw.sync.handle;
 	asyw->ntfy.offset = wndw->ntfy;
-	asyw->ntfy.awaken = false;
+	asyw->ntfy.awaken = nvif_event_constructed(&wndw->notify);
 	asyw->set.ntfy = true;
 
+	atomic_set(&wndw->notify_pending, 0);
 	wndw->func->ntfy_reset(disp->sync, wndw->ntfy);
 	wndw->ntfy ^= 0x10;
 }
@@ -772,6 +773,11 @@ nv50_wndw_destroy(struct drm_plane *plane)
 	struct nv50_wndw *wndw = nv50_wndw(plane);
 	struct nv50_wndw_ctxdma *ctxdma, *ctxtmp;
 
+	if (nvif_event_constructed(&wndw->notify)) {
+		nvif_event_block(&wndw->notify);
+		nvif_event_dtor(&wndw->notify);
+	}
+
 	list_for_each_entry_safe(ctxdma, ctxtmp, &wndw->ctxdma.list, head) {
 		nv50_wndw_ctxdma_del(ctxdma);
 	}
@@ -848,6 +854,29 @@ static const u64 nv50_cursor_format_modifiers[] = {
 	DRM_FORMAT_MOD_INVALID,
 };
 
+static int
+nv50_wndw_notify(struct nvif_event *event, void *repv, u32 repc)
+{
+	struct nv50_wndw *wndw = container_of(event, typeof(*wndw), notify);
+
+	atomic_set(&wndw->notify_pending, 1);
+	wake_up(&wndw->notify_wq);
+	return NVIF_EVENT_KEEP;
+}
+
+int
+nv50_wndw_notify_init(struct nv50_wndw *wndw)
+{
+	int ret;
+
+	ret = nvif_event_ctor(&wndw->wndw.base.user, "kmsWndwNtfy", wndw->id,
+			      nv50_wndw_notify, true, NULL, 0, &wndw->notify);
+	if (ret)
+		return ret;
+
+	return nvif_event_allow(&wndw->notify);
+}
+
 int
 nv50_wndw_new_(const struct nv50_wndw_func *func, struct drm_device *dev,
 	       enum drm_plane_type type, const char *name, int index,
@@ -869,6 +898,9 @@ nv50_wndw_new_(const struct nv50_wndw_func *func, struct drm_device *dev,
 	wndw->id = index;
 	wndw->interlock.type = interlock_type;
 	wndw->interlock.data = interlock_data;
+
+	init_waitqueue_head(&wndw->notify_wq);
+	atomic_set(&wndw->notify_pending, 0);
 
 	wndw->ctxdma.parent = &wndw->wndw.base.user;
 	INIT_LIST_HEAD(&wndw->ctxdma.list);
