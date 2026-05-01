@@ -14,7 +14,7 @@ int ovly507e_scale_set(struct nv50_wndw *, struct nv50_wndw_atom *);
 
 extern const u32 ovly827e_format[];
 void ovly827e_ntfy_reset(struct nouveau_bo *, u32);
-int ovly827e_ntfy_wait_begun(struct nouveau_bo *, u32, struct nvif_device *);
+int ovly827e_ntfy_wait_begun(struct nv50_wndw *, struct nouveau_bo *, u32, struct nvif_device *);
 
 extern const struct nv50_wndw_func ovly907e;
 

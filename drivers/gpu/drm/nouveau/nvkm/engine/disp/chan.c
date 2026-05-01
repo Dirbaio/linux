@@ -21,6 +21,7 @@
  */
 #include "chan.h"
 
+#include <core/event.h>
 #include <core/oproxy.h>
 #include <core/ramht.h>
 
@@ -41,6 +42,20 @@ nvkm_disp_chan_ntfy(struct nvkm_object *object, u32 type, struct nvkm_event **pe
 	}
 
 	return -EINVAL;
+}
+
+static int
+nvkm_disp_chan_uevent(struct nvkm_object *object, void *argv, u32 argc, struct nvkm_uevent *uevent)
+{
+	struct nvkm_disp_chan *chan = nvkm_disp_chan(object);
+
+	if (!uevent)
+		return 0;
+	if (argc != 0)
+		return -ENOSYS;
+
+	return nvkm_uevent_add(uevent, &chan->disp->uevent, chan->chid.user,
+			       NVKM_DISP_EVENT_CHAN_AWAKEN, NULL);
 }
 
 static int
@@ -167,6 +182,7 @@ nvkm_disp_chan = {
 	.init = nvkm_disp_chan_init,
 	.fini = nvkm_disp_chan_fini,
 	.ntfy = nvkm_disp_chan_ntfy,
+	.uevent = nvkm_disp_chan_uevent,
 	.map = nvkm_disp_chan_map,
 	.sclass = nvkm_disp_chan_child_get,
 };
