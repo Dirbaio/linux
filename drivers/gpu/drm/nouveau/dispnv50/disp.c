@@ -274,7 +274,7 @@ nv50_dmac_create(struct nouveau_drm *drm,
 	ret = nv50_chan_create(device, disp, oclass, head, data, size,
 			       &dmac->base);
 	if (ret)
-		return ret;
+		goto out_push_fini;
 
 	if (syncbuf < 0)
 		return 0;
@@ -299,7 +299,7 @@ nv50_dmac_create(struct nouveau_drm *drm,
 			       }, sizeof(struct nv_dma_v0),
 			       &dmac->sync);
 	if (ret)
-		return ret;
+		goto out_chan_fini;
 
 	ret = nvif_object_ctor(&dmac->base.user, "kmsVramCtxDma", NV50_DISP_HANDLE_VRAM,
 			       NV_DMA_IN_MEMORY,
@@ -310,8 +310,14 @@ nv50_dmac_create(struct nouveau_drm *drm,
 					.limit = device->info.ram_user - 1,
 			       }, sizeof(struct nv_dma_v0),
 			       &dmac->vram);
-	if (ret)
-		return ret;
+
+	if (ret) {
+		nvif_object_dtor(&dmac->sync);
+out_chan_fini:
+		nv50_chan_destroy(&dmac->base);
+out_push_fini:
+		nvif_mem_dtor(&dmac->push.mem);
+	}
 
 	return ret;
 }
