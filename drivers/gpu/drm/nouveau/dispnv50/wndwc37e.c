@@ -368,7 +368,7 @@ wndwc37e_new_(const struct nv50_wndw_func *func, struct nouveau_drm *drm,
 			       &oclass, 0, &args, sizeof(args),
 			       disp->sync->offset, &wndw->wndw);
 	if (ret) {
-		NV_ERROR(drm, "qndw%04x allocation failed: %d\n", oclass, ret);
+		NV_ERROR(drm, "wndw%04x allocation failed: %d\n", oclass, ret);
 		return ret;
 	}
 
