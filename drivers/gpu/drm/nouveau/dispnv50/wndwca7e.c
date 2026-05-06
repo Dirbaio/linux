@@ -174,7 +174,7 @@ wndwca7e_ntfy_set(struct nv50_wndw *wndw, struct nv50_wndw_atom *asyw)
 		  NVDEF(NVCA7E, SET_SURFACE_ADDRESS_LO_NOTIFIER, ENABLE, ENABLE));
 
 	PUSH_MTHD(push, NVCA7E, SET_NOTIFIER_CONTROL,
-		  NVVAL(NVCA7E, SET_NOTIFIER_CONTROL, MODE, asyw->ntfy.awaken));
+		  NVDEF(NVCA7E, SET_NOTIFIER_CONTROL, MODE, WRITE_AWAKEN));
 
 	return 0;
 }

@@ -66,15 +66,19 @@ ovly827e_image_set(struct nv50_wndw *wndw, struct nv50_wndw_atom *asyw)
 }
 
 int
-ovly827e_ntfy_wait_begun(struct nouveau_bo *bo, u32 offset,
+ovly827e_ntfy_wait_begun(struct nv50_wndw *wndw, struct nouveau_bo *bo, u32 offset,
 			 struct nvif_device *device)
 {
-	s64 time = nvif_msec(device, 2000ULL,
-		if (NVBO_TD32(bo, offset, NV_DISP_NOTIFICATION_1, _3, STATUS, ==, BEGUN))
-			break;
-		usleep_range(1, 2);
-	);
-	return time < 0 ? time : 0;
+	if (NVBO_TD32(bo, offset, NV_DISP_NOTIFICATION_1, _3, STATUS, ==, BEGUN))
+		return 0;
+
+	return nv50_chan_sleep(&wndw->awaken) ? 0 : -ETIMEDOUT;
+	/*s64 time = nvif_msec(device, 2000ULL,*/
+		/*if (NVBO_TD32(bo, offset, NV_DISP_NOTIFICATION_1, _3, STATUS, ==, BEGUN))*/
+			/*break;*/
+		/*usleep_range(1, 2);*/
+	/*);*/
+	/*return time < 0 ? time : 0;*/
 }
 
 void

@@ -161,6 +161,21 @@ nvkm_disp_chan_dtor(struct nvkm_object *object)
 	return chan;
 }
 
+static int
+nvkm_disp_chan_uevent(struct nvkm_object *object, void *argv, u32 argc,
+		      struct nvkm_uevent *uevent)
+{
+	struct nvkm_disp_chan *chan = nvkm_disp_chan(object);
+
+	if (!uevent)
+		return 0;
+	if (argc != 0)
+		return -ENOSYS;
+
+	return nvkm_uevent_add(uevent, &chan->disp->uevent, chan->chid.user,
+			       NVKM_DISP_EVENT_CHAN_AWAKEN, NULL);
+}
+
 static const struct nvkm_object_func
 nvkm_disp_chan = {
 	.dtor = nvkm_disp_chan_dtor,
@@ -168,6 +183,7 @@ nvkm_disp_chan = {
 	.fini = nvkm_disp_chan_fini,
 	.ntfy = nvkm_disp_chan_ntfy,
 	.map = nvkm_disp_chan_map,
+	.uevent = nvkm_disp_chan_uevent,
 	.sclass = nvkm_disp_chan_child_get,
 };
 

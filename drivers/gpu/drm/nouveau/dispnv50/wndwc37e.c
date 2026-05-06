@@ -372,6 +372,16 @@ wndwc37e_new_(const struct nv50_wndw_func *func, struct nouveau_drm *drm,
 		return ret;
 	}
 
+	// TODO: add actual proper definitions for channel IDs....
+	ret = nv50_chan_awaken_init(&wndw->wndw.base.user, &wndw->awaken, "kmsWndwChanNtfy",
+				    1 + wndw->id);
+	if (ret) {
+		NV_ERROR(drm, "wndw%04x ntfy init failed: %d\n", oclass, ret);
+		return ret;
+	}
+
+	// TODO: cleanup paths
+
 	wndw->ntfy = NV50_DISP_WNDW_NTFY(wndw->id);
 	wndw->sema = NV50_DISP_WNDW_SEM0(wndw->id);
 	wndw->data = 0x00000000;

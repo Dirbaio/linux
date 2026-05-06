@@ -122,7 +122,8 @@ nv50_wndw_wait_armed(struct nv50_wndw *wndw, struct nv50_wndw_atom *asyw)
 {
 	struct nv50_disp *disp = nv50_disp(wndw->plane.dev);
 	if (asyw->set.ntfy) {
-		return wndw->func->ntfy_wait_begun(disp->sync,
+		return wndw->func->ntfy_wait_begun(wndw,
+						   disp->sync,
 						   asyw->ntfy.offset,
 						   wndw->wndw.base.device);
 	}
@@ -189,7 +190,7 @@ nv50_wndw_ntfy_enable(struct nv50_wndw *wndw, struct nv50_wndw_atom *asyw)
 
 	asyw->ntfy.handle = wndw->wndw.sync.handle;
 	asyw->ntfy.offset = wndw->ntfy;
-	asyw->ntfy.awaken = false;
+	asyw->ntfy.awaken = true;
 	asyw->set.ntfy = true;
 
 	wndw->func->ntfy_reset(disp->sync, wndw->ntfy);

@@ -167,6 +167,13 @@ ovly507e_new_(const struct nv50_wndw_func *func, const u32 *format,
 		return ret;
 	}
 
+	ret = nv50_chan_awaken_init(&wndw->wndw.base.user, &wndw->awaken, "kmsOvlyChanNtfy",
+				    wndw->id);
+	if (ret) {
+		NV_ERROR(drm, "ovly%04x ntfy init failed: %d\n", oclass, ret);
+		return ret;
+	}
+
 	wndw->ntfy = NV50_DISP_OVLY_NTFY(wndw->id);
 	wndw->sema = NV50_DISP_OVLY_SEM0(wndw->id);
 	wndw->data = 0x00000000;

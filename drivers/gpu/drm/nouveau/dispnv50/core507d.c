@@ -41,7 +41,7 @@ core507d_update(struct nv50_core *core, u32 *interlock, bool ntfy)
 
 	if (ntfy) {
 		PUSH_MTHD(push, NV507D, SET_NOTIFIER_CONTROL,
-			  NVDEF(NV507D, SET_NOTIFIER_CONTROL, MODE, WRITE) |
+			  NVDEF(NV507D, SET_NOTIFIER_CONTROL, MODE, WRITE_AWAKEN) |
 			  NVVAL(NV507D, SET_NOTIFIER_CONTROL, OFFSET, NV50_DISP_CORE_NTFY >> 2) |
 			  NVDEF(NV507D, SET_NOTIFIER_CONTROL, NOTIFY, ENABLE));
 	}
@@ -59,15 +59,13 @@ core507d_update(struct nv50_core *core, u32 *interlock, bool ntfy)
 }
 
 int
-core507d_ntfy_wait_done(struct nouveau_bo *bo, u32 offset,
+core507d_ntfy_wait_done(struct nv50_core *core, struct nouveau_bo *bo, u32 offset,
 			struct nvif_device *device)
 {
-	s64 time = nvif_msec(device, 2000ULL,
-		if (NVBO_TD32(bo, offset, NV_DISP_CORE_NOTIFIER_1, COMPLETION_0, DONE, ==, TRUE))
-			break;
-		usleep_range(1, 2);
-	);
-	return time < 0 ? time : 0;
+	if (NVBO_TD32(bo, offset, NV_DISP_CORE_NOTIFIER_1, COMPLETION_0, DONE, ==, TRUE))
+		return 0;
+
+	return nv50_chan_sleep(&core->awaken) ?: 0;
 }
 
 void
@@ -174,6 +172,14 @@ core507d_new_(const struct nv50_core_func *func, struct nouveau_drm *drm,
 		NV_ERROR(drm, "core%04x allocation failed: %d\n", oclass, ret);
 		return ret;
 	}
+
+	ret = nv50_chan_awaken_init(&core->chan.base.user, &core->awaken, "kmsCoreChanNtfy", 0);
+	if (ret) {
+		NV_ERROR(drm, "core%04x allocation failed: %d\n", oclass, ret);
+		return ret;
+	}
+
+	// TODO: cleanup paths
 
 	return 0;
 }

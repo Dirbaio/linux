@@ -53,6 +53,7 @@
 #include <nvif/if0012.h>
 #include <nvif/if0014.h>
 #include <nvif/timer.h>
+#include <nvif/printf.h>
 
 #include <nvhw/class/cl507c.h>
 #include <nvhw/class/cl507d.h>
@@ -113,6 +114,52 @@ static void
 nv50_chan_destroy(struct nv50_chan *chan)
 {
 	nvif_object_dtor(&chan->user);
+}
+
+static int
+nv50_chan_awaken(struct nvif_event *event, void *repv, u32 repc)
+{
+	struct nv50_chan_awaken *ntfy = container_of(event, struct nv50_chan_awaken, event);
+
+	NVIF_DEBUG(&event->object, "Awake!");
+	complete(&ntfy->ready);
+	return NVIF_EVENT_KEEP;
+}
+
+int
+nv50_chan_awaken_init(struct nvif_object *user, struct nv50_chan_awaken *awaken,
+		      const char *name, u32 handle)
+{
+	int ret;
+
+	init_completion(&awaken->ready);
+
+	ret = nvif_event_ctor(user, name, handle, nv50_chan_awaken, true, NULL, 0,
+			      &awaken->event);
+	if (ret)
+		return ret;
+
+	ret = nvif_event_allow(&awaken->event);
+	if (ret) {
+		nvif_event_dtor(&awaken->event);
+		return ret;
+	}
+
+	return 0;
+}
+
+void
+nv50_chan_awaken_dtor(struct nv50_chan_awaken *ntfy)
+{
+	nvif_event_block(&ntfy->event);
+	complete_all(&ntfy->ready);
+	nvif_event_dtor(&ntfy->event);
+}
+
+unsigned long
+nv50_chan_sleep(struct nv50_chan_awaken *awaken)
+{
+	return wait_for_completion_timeout(&awaken->ready, msecs_to_jiffies(2000));
 }
 
 /******************************************************************************
@@ -2127,7 +2174,7 @@ nv50_disp_atomic_commit_core(struct drm_atomic_state *state, u32 *interlock)
 
 	core->func->ntfy_init(disp->sync, NV50_DISP_CORE_NTFY);
 	core->func->update(core, interlock, true);
-	if (core->func->ntfy_wait_done(disp->sync, NV50_DISP_CORE_NTFY,
+	if (core->func->ntfy_wait_done(disp->core, disp->sync, NV50_DISP_CORE_NTFY,
 				       disp->core->chan.base.device))
 		NV_ERROR(drm, "core notifier timeout\n");
 

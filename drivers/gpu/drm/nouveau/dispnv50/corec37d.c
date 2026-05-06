@@ -59,7 +59,7 @@ corec37d_update(struct nv50_core *core, u32 *interlock, bool ntfy)
 
 	if (ntfy) {
 		PUSH_MTHD(push, NVC37D, SET_NOTIFIER_CONTROL,
-			  NVDEF(NVC37D, SET_NOTIFIER_CONTROL, MODE, WRITE) |
+			  NVDEF(NVC37D, SET_NOTIFIER_CONTROL, MODE, WRITE_AWAKEN) |
 			  NVVAL(NVC37D, SET_NOTIFIER_CONTROL, OFFSET, NV50_DISP_CORE_NTFY >> 4) |
 			  NVDEF(NVC37D, SET_NOTIFIER_CONTROL, NOTIFY, ENABLE));
 	}
@@ -78,16 +78,15 @@ corec37d_update(struct nv50_core *core, u32 *interlock, bool ntfy)
 	return PUSH_KICK(push);
 }
 
+// TODO: get rid of this we don't need it
 int
-corec37d_ntfy_wait_done(struct nouveau_bo *bo, u32 offset,
+corec37d_ntfy_wait_done(struct nv50_core *core, struct nouveau_bo *bo, u32 offset,
 			struct nvif_device *device)
 {
-	s64 time = nvif_msec(device, 2000ULL,
-		if (NVBO_TD32(bo, offset, NV_DISP_NOTIFIER, _0, STATUS, ==, FINISHED))
-			break;
-		usleep_range(1, 2);
-	);
-	return time < 0 ? time : 0;
+	if (NVBO_TD32(bo, offset, NV_DISP_NOTIFIER, _0, STATUS, ==, FINISHED))
+		return 0;
+
+	return nv50_chan_sleep(&core->awaken) ? 0 : -ETIMEDOUT;
 }
 
 void

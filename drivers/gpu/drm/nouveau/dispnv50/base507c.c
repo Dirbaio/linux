@@ -144,15 +144,13 @@ base507c_xlut_set(struct nv50_wndw *wndw, struct nv50_wndw_atom *asyw)
 }
 
 int
-base507c_ntfy_wait_begun(struct nouveau_bo *bo, u32 offset,
+base507c_ntfy_wait_begun(struct nv50_wndw *wndw, struct nouveau_bo *bo, u32 offset,
 			 struct nvif_device *device)
 {
-	s64 time = nvif_msec(device, 2000ULL,
-		if (NVBO_TD32(bo, offset, NV_DISP_BASE_NOTIFIER_1, _0, STATUS, ==, BEGUN))
-			break;
-		usleep_range(1, 2);
-	);
-	return time < 0 ? time : 0;
+	if (NVBO_TD32(bo, offset, NV_DISP_BASE_NOTIFIER_1, _0, STATUS, ==, BEGUN))
+		return 0;
+
+	return nv50_chan_sleep(&wndw->awaken) ? 0 : -ETIMEDOUT;
 }
 
 int
@@ -324,6 +322,15 @@ base507c_new_(const struct nv50_wndw_func *func, const u32 *format,
 		NV_ERROR(drm, "base%04x allocation failed: %d\n", oclass, ret);
 		return ret;
 	}
+
+	ret = nv50_chan_awaken_init(&wndw->wndw.base.user, &wndw->awaken, "kmsBaseChanNtfy",
+				    wndw->id);
+	if (ret) {
+		NV_ERROR(drm, "base%04x ntfy init failed: %d\n", oclass, ret);
+		return ret;
+	}
+
+	// TODO: Proper cleanup paths?
 
 	wndw->ntfy = NV50_DISP_BASE_NTFY(wndw->id);
 	wndw->sema = NV50_DISP_BASE_SEM0(wndw->id);

@@ -26,6 +26,7 @@ struct nv50_wndw {
 	struct nv50_lut ilut;
 
 	struct nv50_dmac wndw;
+	struct nv50_chan_awaken awaken;
 	struct nv50_dmac wimm;
 
 	u16 ntfy;
@@ -58,7 +59,7 @@ struct nv50_wndw_func {
 	void (*ntfy_reset)(struct nouveau_bo *, u32 offset);
 	int (*ntfy_set)(struct nv50_wndw *, struct nv50_wndw_atom *);
 	int (*ntfy_clr)(struct nv50_wndw *);
-	int (*ntfy_wait_begun)(struct nouveau_bo *, u32 offset,
+	int (*ntfy_wait_begun)(struct nv50_wndw *, struct nouveau_bo *, u32 offset,
 			       struct nvif_device *);
 	void (*ilut)(struct nv50_wndw *wndw, struct nv50_wndw_atom *asyh, int size);
 	void (*csc)(struct nv50_wndw *, struct nv50_wndw_atom *,
@@ -83,7 +84,7 @@ extern const struct drm_plane_funcs nv50_wndw;
 void base507c_ntfy_reset(struct nouveau_bo *, u32);
 int base507c_ntfy_set(struct nv50_wndw *, struct nv50_wndw_atom *);
 int base507c_ntfy_clr(struct nv50_wndw *);
-int base507c_ntfy_wait_begun(struct nouveau_bo *, u32, struct nvif_device *);
+int base507c_ntfy_wait_begun(struct nv50_wndw *, struct nouveau_bo *, u32, struct nvif_device *);
 int base507c_image_clr(struct nv50_wndw *);
 int base507c_update(struct nv50_wndw *, u32 *);
 

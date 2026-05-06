@@ -59,6 +59,11 @@ struct nv50_chan {
 	struct nvif_device *device;
 };
 
+struct nv50_chan_awaken {
+	struct nvif_event event;
+	struct completion ready;
+};
+
 struct nv50_dmac {
 	struct nv50_chan base;
 
@@ -92,6 +97,11 @@ int nv50_dmac_create(struct nouveau_drm *,
 		     const s32 *oclass, u8 head, void *data, u32 size,
 		     s64 syncbuf, struct nv50_dmac *dmac);
 void nv50_dmac_destroy(struct nv50_dmac *);
+
+int nv50_chan_awaken_init(struct nvif_object *object, struct nv50_chan_awaken *ntfy,
+			  const char *name, u32 handle);
+void nv50_chan_awaken_dtor(struct nv50_chan_awaken *ntfy);
+unsigned long nv50_chan_sleep(struct nv50_chan_awaken *awaken);
 
 /*
  * For normal encoders this just returns the encoder. For active MST encoders,

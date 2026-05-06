@@ -10,6 +10,7 @@ struct nv50_core {
 	struct nv50_disp *disp;
 
 	struct nv50_dmac chan;
+	struct nv50_chan_awaken awaken;
 
 	bool assign_windows;
 };
@@ -22,7 +23,7 @@ struct nv50_core_func {
 	void (*ntfy_init)(struct nouveau_bo *, u32 offset);
 	int (*caps_init)(struct nouveau_drm *, struct nv50_disp *);
 	u32 caps_class;
-	int (*ntfy_wait_done)(struct nouveau_bo *, u32 offset,
+	int (*ntfy_wait_done)(struct nv50_core *, struct nouveau_bo *bo, u32 offset,
 			      struct nvif_device *);
 	int (*update)(struct nv50_core *, u32 *interlock, bool ntfy);
 
@@ -50,7 +51,7 @@ int core507d_init(struct nv50_core *);
 void core507d_ntfy_init(struct nouveau_bo *, u32);
 int core507d_read_caps(struct nv50_disp *disp);
 int core507d_caps_init(struct nouveau_drm *, struct nv50_disp *);
-int core507d_ntfy_wait_done(struct nouveau_bo *, u32, struct nvif_device *);
+int core507d_ntfy_wait_done(struct nv50_core *, struct nouveau_bo *bo, u32, struct nvif_device *);
 int core507d_update(struct nv50_core *, u32 *, bool);
 
 extern const struct nv50_outp_func dac507d;
@@ -68,7 +69,7 @@ int core917d_new(struct nouveau_drm *, s32, struct nv50_core **);
 
 int corec37d_new(struct nouveau_drm *, s32, struct nv50_core **);
 int corec37d_caps_init(struct nouveau_drm *, struct nv50_disp *);
-int corec37d_ntfy_wait_done(struct nouveau_bo *, u32, struct nvif_device *);
+int corec37d_ntfy_wait_done(struct nv50_core *, struct nouveau_bo *, u32, struct nvif_device *);
 int corec37d_update(struct nv50_core *, u32 *, bool);
 int corec37d_wndw_owner(struct nv50_core *);
 extern const struct nv50_outp_func sorc37d;
