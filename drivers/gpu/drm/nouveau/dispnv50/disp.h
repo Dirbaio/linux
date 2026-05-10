@@ -101,6 +101,7 @@ void nv50_dmac_destroy(struct nv50_dmac *);
 int nv50_chan_awaken_init(struct nvif_object *object, struct nv50_chan_awaken *ntfy,
 			  const char *name, u32 handle);
 void nv50_chan_awaken_dtor(struct nv50_chan_awaken *ntfy);
+void nv50_chan_awaken_arm(struct nv50_chan_awaken *awaken);
 unsigned long nv50_chan_sleep(struct nv50_chan_awaken *awaken);
 
 /*

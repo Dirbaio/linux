@@ -156,6 +156,12 @@ nv50_chan_awaken_dtor(struct nv50_chan_awaken *ntfy)
 	nvif_event_dtor(&ntfy->event);
 }
 
+void
+nv50_chan_awaken_arm(struct nv50_chan_awaken *awaken)
+{
+	reinit_completion(&awaken->ready);
+}
+
 unsigned long
 nv50_chan_sleep(struct nv50_chan_awaken *awaken)
 {
@@ -2173,6 +2179,7 @@ nv50_disp_atomic_commit_core(struct drm_atomic_state *state, u32 *interlock)
 	}
 
 	core->func->ntfy_init(disp->sync, NV50_DISP_CORE_NTFY);
+	nv50_chan_awaken_arm(&core->awaken);
 	core->func->update(core, interlock, true);
 	if (core->func->ntfy_wait_done(disp->core, disp->sync, NV50_DISP_CORE_NTFY,
 				       disp->core->chan.base.device))

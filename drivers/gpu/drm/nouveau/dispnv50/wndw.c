@@ -194,6 +194,7 @@ nv50_wndw_ntfy_enable(struct nv50_wndw *wndw, struct nv50_wndw_atom *asyw)
 	asyw->set.ntfy = true;
 
 	wndw->func->ntfy_reset(disp->sync, wndw->ntfy);
+	nv50_chan_awaken_arm(&wndw->awaken);
 	wndw->ntfy ^= 0x10;
 }
 
